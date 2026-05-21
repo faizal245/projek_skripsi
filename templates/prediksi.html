@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Prediksi Penjualan{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <h5>Hasil Prediksi Moving Average</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if prediksi %}
+                    <h1 class="display-4">{{ prediksi }}</h1>
+                    <p class="lead">Prediksi penjualan bulan berikutnya</p>
+                    <hr>
+                    <small>Berdasarkan rata-rata 3 bulan terakhir</small>
+                {% else %}
+                    <p class="text-muted">Data belum mencukupi (minimal 3 bulan data)</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card mb-3">
+            <div class="card-header bg-info text-white">
+                <h5>Data Perhitungan</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Bulan</th>
+                            <th>Total Penjualan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in data_prediksi %}
+                        <tr>
+                            <td>{{ item.bulan }}</td>
+                            <td>{{ item.total_penjualan }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="2" class="text-center">Tidak ada data</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% if data_prediksi|length >= 3 %}
+                <div class="alert alert-secondary">
+                    Rumus: ({{ data_prediksi[2].total_penjualan if data_prediksi|length>2 else 0 }} + 
+                            {{ data_prediksi[1].total_penjualan if data_prediksi|length>1 else 0 }} + 
+                            {{ data_prediksi[0].total_penjualan if data_prediksi|length>0 else 0 }}) / 3 = 
+                            <strong>{{ prediksi }}</strong>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Grafik Penjualan & Prediksi</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="prediksiChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>Riwayat Penjualan</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Kode</th>
+                                <th>Nama</th>
+                                <th>Jumlah</th>
+                                <th>Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in riwayat %}
+                            <tr>
+                                <td>{{ item.tanggal[:16] }}</td>
+                                <td>{{ item.kode_boneka }}</td>
+                                <td>{{ item.nama_boneka }}</td>
+                                <td>{{ item.jumlah }}</td>
+                                <td>Rp {{ "{:,.0f}".format(item.total) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center">Belum ada transaksi</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Data dari Flask
+    var bulanData = {{ grafik_bulanan|tojson }};
+    var prediksiNilai = {{ prediksi|tojson }};
+
+    // Siapkan label dan data penjualan aktual
+    var labels = [];
+    var dataAktual = [];
+
+    for (var i = 0; i < bulanData.length; i++) {
+        labels.push(bulanData[i].bulan);
+        dataAktual.push(bulanData[i].total_penjualan);
+    }
+
+    // Jika prediksi ada, tambahkan satu bulan berikutnya ke label dan data prediksi
+    if (prediksiNilai !== null) {
+        // Cari bulan terakhir lalu buat bulan berikutnya (sederhana: +1 bulan)
+        var lastMonth = labels[labels.length - 1];
+        var nextMonth = "Prediksi";
+        labels.push(nextMonth);
+        // Data prediksi hanya untuk titik terakhir (bisa tampil sebagai titik)
+        // Kita akan buat dataset terpisah untuk garis prediksi konstan atau titik
+    }
+
+    // Buat dataset untuk garis prediksi (konstan) jika ada
+    var prediksiDataset = [];
+    if (prediksiNilai !== null) {
+        // Isi array dengan null untuk semua titik kecuali titik prediksi
+        for (var j = 0; j < labels.length - 1; j++) {
+            prediksiDataset.push(null);
+        }
+        prediksiDataset.push(prediksiNilai);
+    }
+
+    var ctx = document.getElementById('prediksiChart').getContext('2d');
+
+    var datasets = [
+        {
+            label: 'Penjualan Aktual',
+            data: dataAktual,
+            type: 'line',
+            borderColor: 'rgb(54, 162, 235)',
+            backgroundColor: 'rgba(54, 162, 235, 0.2)',
+            tension: 0.1,
+            fill: false,
+            pointRadius: 5,
+            pointHoverRadius: 7
+        }
+    ];
+
+    if (prediksiNilai !== null) {
+        datasets.push({
+            label: 'Prediksi (Moving Average)',
+            data: prediksiDataset,
+            type: 'line',
+            borderColor: 'rgb(255, 99, 132)',
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            borderWidth: 2,
+            borderDash: [5, 5],
+            fill: false,
+            pointRadius: 6,
+            pointBackgroundColor: 'rgb(255, 99, 132)',
+            pointBorderColor: '#fff',
+            pointHoverRadius: 8
+        });
+    }
+
+    new Chart(ctx, {
+        data: {
+            labels: labels,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            var label = context.dataset.label || '';
+                            var value = context.parsed.y;
+                            if (value !== null) {
+                                return label + ': ' + value + ' boneka';
+                            }
+                            return null;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: 'Jumlah Penjualan'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Bulan'
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

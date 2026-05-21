@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Penjualan{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-5">
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5>Input Transaksi</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('tambah_penjualan') }}" id="formPenjualan">
+                    <div class="mb-3">
+                        <label>Pilih Boneka</label>
+                        <select name="kode_boneka" id="pilihBoneka" class="form-select" required>
+                            <option value="">Pilih Boneka</option>
+                            {% for item in boneka %}
+                            <option value="{{ item.kode_boneka }}" data-nama="{{ item.nama_boneka }}" data-harga="{{ item.harga }}">
+                                {{ item.kode_boneka }} - {{ item.nama_boneka }} (Stok: {{ item.stok }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <input type="hidden" name="nama_boneka" id="namaBoneka">
+                    <input type="hidden" name="harga" id="hargaBoneka">
+                    <div class="mb-3">
+                        <label>Jumlah</label>
+                        <input type="number" name="jumlah" id="jumlah" class="form-control" required min="1">
+                    </div>
+                    <div class="mb-3">
+                        <label>Total Harga</label>
+                        <input type="text" id="totalHarga" class="form-control" readonly>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Proses Penjualan</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">
+                <h5>Riwayat Penjualan</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 500px;">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr><th>Tanggal</th><th>Kode</th><th>Nama</th><th>Jumlah</th><th>Total</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for item in penjualan %}
+                            <tr>
+                                <td>{{ item.tanggal[:16] }}</td>
+                                <td>{{ item.kode_boneka }}</td>
+                                <td>{{ item.nama_boneka }}</td>
+                                <td>{{ item.jumlah }}</td>
+                                <td>Rp {{ "{:,.0f}".format(item.total) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center">Belum ada transaksi</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const pilihBoneka = document.getElementById('pilihBoneka');
+    const jumlahInput = document.getElementById('jumlah');
+    const totalHargaSpan = document.getElementById('totalHarga');
+    
+    function hitungTotal() {
+        const selectedOption = pilihBoneka.options[pilihBoneka.selectedIndex];
+        const harga = selectedOption.dataset.harga || 0;
+        const jumlah = jumlahInput.value || 0;
+        const total = harga * jumlah;
+        totalHargaSpan.value = 'Rp ' + new Intl.NumberFormat('id-ID').format(total);
+    }
+    
+    pilihBoneka.addEventListener('change', function() {
+        const selectedOption = this.options[this.selectedIndex];
+        document.getElementById('namaBoneka').value = selectedOption.dataset.nama || '';
+        document.getElementById('hargaBoneka').value = selectedOption.dataset.harga || 0;
+        hitungTotal();
+    });
+    
+    jumlahInput.addEventListener('input', hitungTotal);
+</script>
+{% endblock %}

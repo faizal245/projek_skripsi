@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Real-time Clock -->
+<div class="text-end mb-3">
+    <small class="text-muted" id="realtime-clock"></small>
+</div>
+
+<!-- Statistik Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary">
+            <div class="card-body">
+                <h6 class="card-title">Total Stok</h6>
+                <h2>{{ total_stok }}</h2>
+                <small>Boneka tersedia</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <h6 class="card-title">Total Penjualan</h6>
+                <h2>{{ total_penjualan }}</h2>
+                <small>Boneka terjual</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <h6 class="card-title">Barang Terlaris</h6>
+                <h5>{{ terlaris.nama_boneka if terlaris else '-' }}</h5>
+                <small>Terjual: {{ terlaris.total_terjual if terlaris else 0 }}</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <h6 class="card-title">Hampir Habis</h6>
+                <h2>{{ hampir_habis|length }}</h2>
+                <small>Stok &le; 5</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafik -->
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5>Grafik Penjualan 6 Bulan Terakhir</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="penjualanChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5>Stok per Kategori</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="kategoriChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Barang Hampir Habis -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5>⚠️ Barang Hampir Habis</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Kode</th>
+                                <th>Nama</th>
+                                <th>Kategori</th>
+                                <th>Stok</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in hampir_habis %}
+                            <tr>
+                                <td>{{ item.kode_boneka }}</td>
+                                <td>{{ item.nama_boneka }}</td>
+                                <td>{{ item.kategori }}</td>
+                                <td>{{ item.stok }}</td>
+                                <td><span class="badge bg-warning">Hampir Habis</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center">Tidak ada data</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Ambil data dari Flask dengan filter tojson
+    var penjualanData = {{ grafik_data|tojson }};
+    var kategoriData = {{ stok_kategori|tojson }};
+
+    // Grafik Penjualan
+    var ctx1 = document.getElementById('penjualanChart').getContext('2d');
+    var labels1 = [];
+    var data1 = [];
+
+    for (var i = 0; i < penjualanData.length; i++) {
+        labels1.push(penjualanData[i].bulan);
+        data1.push(penjualanData[i].total);
+    }
+
+    new Chart(ctx1, {
+        type: 'line',
+        data: {
+            labels: labels1,
+            datasets: [{
+                label: 'Penjualan',
+                data: data1,
+                borderColor: 'rgb(75, 192, 192)',
+                backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                tension: 0.1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+
+    // Grafik Kategori
+    var ctx2 = document.getElementById('kategoriChart').getContext('2d');
+    var labels2 = [];
+    var data2 = [];
+
+    for (var j = 0; j < kategoriData.length; j++) {
+        labels2.push(kategoriData[j].kategori);
+        data2.push(kategoriData[j].total_stok);
+    }
+
+    new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: labels2,
+            datasets: [{
+                data: data2,
+                backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true
+        }
+    });
+</script>
+{% endblock %}

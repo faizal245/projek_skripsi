@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Data Boneka{% endblock %}
+
+{% block content %}
+<!-- Button trigger modal -->
+<button type="button" class="btn btn-primary mb-3" data-bs-toggle="modal" data-bs-target="#tambahModal">
+    <i class="bi bi-plus-circle"></i> Tambah Boneka
+</button>
+
+<!-- Tabel Boneka -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Kode</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Gambar</th><th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in boneka %}
+                    <tr>
+                        <td>{{ item.kode_boneka }}</td>
+                        <td>{{ item.nama_boneka }}</td>
+                        <td>{{ item.kategori }}</td>
+                        <td>Rp {{ "{:,.0f}".format(item.harga) }}</td>
+                        <td>
+                            {% if item.stok > 5 %}
+                                <span class="badge bg-success">{{ item.stok }}</span>
+                            {% elif item.stok > 0 %}
+                                <span class="badge bg-warning">{{ item.stok }}</span>
+                            {% else %}
+                                <span class="badge bg-danger">Sold Out</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.gambar %}
+                                <img src="{{ url_for('static', filename='uploads/' + item.gambar) }}" width="50" height="50" style="object-fit: cover;">
+                            {% else %}
+                                <i class="bi bi-image"></i>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" data-bs-toggle="modal" data-bs-target="#editModal{{ item.id }}">Edit</button>
+                            <a href="{{ url_for('hapus_boneka', id=item.id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Yakin hapus?')">Hapus</a>
+                        </td>
+                    </tr>
+                    
+                    <!-- Edit Modal -->
+                    <div class="modal fade" id="editModal{{ item.id }}" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="POST" action="{{ url_for('edit_boneka', id=item.id) }}">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Edit Boneka</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="text" name="nama_boneka" class="form-control mb-2" value="{{ item.nama_boneka }}" required>
+                                        <select name="kategori" class="form-select mb-2" required>
+                                            <option value="Anime" {% if item.kategori=='Anime' %}selected{% endif %}>Anime</option>
+                                            <option value="Teddy Bear" {% if item.kategori=='Teddy Bear' %}selected{% endif %}>Teddy Bear</option>
+                                            <option value="Disney" {% if item.kategori=='Disney' %}selected{% endif %}>Disney</option>
+                                            <option value="Sanrio" {% if item.kategori=='Sanrio' %}selected{% endif %}>Sanrio</option>
+                                            <option value="Vintage" {% if item.kategori=='Vintage' %}selected{% endif %}>Vintage</option>
+                                        </select>
+                                        <input type="number" name="harga" class="form-control mb-2" value="{{ item.harga }}" required>
+                                        <input type="number" name="stok" class="form-control mb-2" value="{{ item.stok }}" required>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="submit" class="btn btn-primary">Simpan</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Tambah Modal -->
+<div class="modal fade" id="tambahModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('tambah_boneka') }}" enctype="multipart/form-data">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tambah Boneka</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="text" name="kode_boneka" class="form-control mb-2" placeholder="Kode Boneka" required>
+                    <input type="text" name="nama_boneka" class="form-control mb-2" placeholder="Nama Boneka" required>
+                    <select name="kategori" class="form-select mb-2" required>
+                        <option value="Anime">Anime</option><option value="Teddy Bear">Teddy Bear</option>
+                        <option value="Disney">Disney</option><option value="Sanrio">Sanrio</option>
+                        <option value="Vintage">Vintage</option>
+                    </select>
+                    <input type="number" name="harga" class="form-control mb-2" placeholder="Harga" required>
+                    <input type="number" name="stok" class="form-control mb-2" placeholder="Stok" required>
+                    <input type="file" name="gambar" class="form-control mb-2" accept="image/*">
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
